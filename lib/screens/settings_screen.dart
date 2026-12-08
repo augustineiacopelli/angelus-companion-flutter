@@ -5,30 +5,36 @@ import '../theme/app_theme.dart';
 import 'about_screen.dart';
 import 'privacy_screen.dart';
 
-import '../models/settings_options.dart';
+import '../app/settings_store.dart';
+import '../models/prayer_hour.dart';
 import 'bell_screen.dart';
 import 'text_size_screen.dart';
 
-class SettingsScreen extends StatefulWidget {
+/// Every setting reads from and writes straight to the [SettingsStore], so
+/// a change is saved the moment it is made and there is nothing to confirm
+/// on the way out.
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool _morning = true;
-  bool _noon = true;
-  bool _evening = true;
-  bool _vibrate = false;
-  bool _keepAwake = true;
-
-  BellVoice _bell = BellVoice.solesmes;
-  PrayerTextSize _textSize = PrayerTextSize.medium;
+  Future<void> _chooseTime(
+    BuildContext context,
+    SettingsStore settings,
+    PrayerHour hour,
+  ) async {
+    final TimeOfDay? chosen = await showTimePicker(
+      context: context,
+      initialTime: settings.timeOf(hour),
+      helpText: hour.settingsLabel.toUpperCase(),
+    );
+    if (chosen != null) {
+      await settings.setTimeOf(hour, chosen);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
+    final SettingsStore settings = SettingsScope.of(context);
 
     return Scaffold(
       body: SafeArea(
@@ -51,63 +57,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Text('Settings', style: text.displaySmall),
             const SizedBox(height: 48),
             const _SectionHeader('THE BELLS'),
-            _SwitchRow(
-              title: 'Morning',
-              detail: '6:00 AM',
-              value: _morning,
-              onChanged: (bool v) => setState(() => _morning = v),
-            ),
-            _SwitchRow(
-              title: 'Midday',
-              detail: '12:00 PM',
-              value: _noon,
-              onChanged: (bool v) => setState(() => _noon = v),
-            ),
-            _SwitchRow(
-              title: 'Evening',
-              detail: '6:00 PM',
-              value: _evening,
-              onChanged: (bool v) => setState(() => _evening = v),
-            ),
+            for (final PrayerHour hour in settings.hoursInOrder)
+              _SwitchRow(
+                title: hour.settingsLabel,
+                detail: settings.timeOf(hour).format(context),
+                onTapDetail: hour.adjustable
+                    ? () => _chooseTime(context, settings, hour)
+                    : null,
+                value: settings.bellOn(hour),
+                onChanged: (bool v) => settings.setBellOn(hour, v),
+              ),
             const SizedBox(height: 40),
             const _SectionHeader('SOUND'),
             _NavRow(
               title: 'Bell',
-              detail: _bell.label,
+              detail: settings.bellVoice.label,
               onTap: () => Navigator.of(context).push(
                 fadeRoute<void>(
                   BellScreen(
-                    selected: _bell,
-                    onSelected: (BellVoice value) =>
-                        setState(() => _bell = value),
+                    selected: settings.bellVoice,
+                    onSelected: settings.setBellVoice,
                   ),
                 ),
               ),
             ),
             _SwitchRow(
               title: 'Vibrate',
-              value: _vibrate,
-              onChanged: (bool v) => setState(() => _vibrate = v),
+              value: settings.vibrate,
+              onChanged: settings.setVibrate,
             ),
             const SizedBox(height: 40),
             const _SectionHeader('PRAYER'),
             _NavRow(
               title: 'Text size',
-              detail: _textSize.label,
+              detail: settings.textSize.label,
               onTap: () => Navigator.of(context).push(
                 fadeRoute<void>(
                   TextSizeScreen(
-                    selected: _textSize,
-                    onSelected: (PrayerTextSize value) =>
-                        setState(() => _textSize = value),
+                    selected: settings.textSize,
+                    onSelected: settings.setTextSize,
                   ),
                 ),
               ),
             ),
             _SwitchRow(
               title: 'Keep screen awake',
-              value: _keepAwake,
-              onChanged: (bool v) => setState(() => _keepAwake = v),
+              value: settings.keepAwake,
+              onChanged: settings.setKeepAwake,
             ),
             const SizedBox(height: 40),
             const _SectionHeader('ABOUT'),
@@ -151,10 +147,16 @@ class _SwitchRow extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.detail,
+    this.onTapDetail,
   });
 
   final String title;
   final String? detail;
+
+  /// When set, the title and detail become tappable, for an hour whose time
+  /// the reader can move. The detail is underlined faintly to say so.
+  final VoidCallback? onTapDetail;
+
   final bool value;
   final ValueChanged<bool> onChanged;
 
@@ -167,18 +169,37 @@ class _SwitchRow extends StatelessWidget {
       child: Row(
         children: <Widget>[
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: text.bodyMedium?.copyWith(color: AngelusColors.ivory),
+            child: Semantics(
+              button: onTapDetail != null,
+              hint: onTapDetail != null ? 'Change the time' : null,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTapDetail,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      title,
+                      style:
+                          text.bodyMedium?.copyWith(color: AngelusColors.ivory),
+                    ),
+                    if (detail != null) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        detail!,
+                        style: text.bodySmall?.copyWith(
+                          fontSize: 14,
+                          decoration: onTapDetail != null
+                              ? TextDecoration.underline
+                              : null,
+                          decorationColor:
+                              AngelusColors.muted.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
-                if (detail != null) ...<Widget>[
-                  const SizedBox(height: 4),
-                  Text(detail!, style: text.bodySmall?.copyWith(fontSize: 14)),
-                ],
-              ],
+              ),
             ),
           ),
           Switch(
