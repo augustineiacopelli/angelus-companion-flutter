@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bell sounds are referenced only by name from Dart, through the
+     notification channels, so the release resource shrinker cannot see that
+     they are used. Keep them. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/solesmes,@raw/village,@raw/triple" />

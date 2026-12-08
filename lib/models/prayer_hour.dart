@@ -18,6 +18,7 @@ enum PrayerHour {
     titlePrefix: 'The Morning',
     defaultTime: TimeOfDay(hour: 6, minute: 0),
     bellTitle: 'The morning bell',
+    bellBody: 'Pause where you are, and pray.',
   ),
   morningOffering(
     id: 'morning_offering',
@@ -27,6 +28,7 @@ enum PrayerHour {
     adjustable: true,
     bellOnByDefault: false,
     bellTitle: 'The morning',
+    bellBody: 'Offer the day before it begins.',
   ),
   noonAngelus(
     id: 'angelus_noon',
@@ -35,6 +37,7 @@ enum PrayerHour {
     titlePrefix: 'The Noonday',
     defaultTime: TimeOfDay(hour: 12, minute: 0),
     bellTitle: 'The noon bell',
+    bellBody: 'Pause where you are, and pray.',
   ),
   eveningAngelus(
     id: 'angelus_evening',
@@ -43,6 +46,7 @@ enum PrayerHour {
     titlePrefix: 'The Evening',
     defaultTime: TimeOfDay(hour: 18, minute: 0),
     bellTitle: 'The evening bell',
+    bellBody: 'Pause where you are, and pray.',
   ),
   examen(
     id: 'examen',
@@ -52,6 +56,7 @@ enum PrayerHour {
     adjustable: true,
     bellOnByDefault: false,
     bellTitle: 'The close of the day',
+    bellBody: 'Look back over the day with God.',
   );
 
   const PrayerHour({
@@ -60,6 +65,7 @@ enum PrayerHour {
     required this.devotion,
     required this.defaultTime,
     required this.bellTitle,
+    required this.bellBody,
     this.titlePrefix,
     this.adjustable = false,
     this.bellOnByDefault = true,
@@ -88,6 +94,10 @@ enum PrayerHour {
   /// rather than "Time for the Angelus") because a repeating daily
   /// notification is scheduled once and cannot change its words at Easter.
   final String bellTitle;
+
+  /// The notification's one line beneath the title, season-neutral for the
+  /// same reason as [bellTitle].
+  final String bellBody;
 
   /// Whether this hour belongs to the Angelus, the app's center. Angelus
   /// hours appear on the home screen whether or not their bell rings.

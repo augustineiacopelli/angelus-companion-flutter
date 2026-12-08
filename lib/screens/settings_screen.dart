@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import 'about_screen.dart';
 import 'privacy_screen.dart';
 
+import '../app/bell_scheduler.dart';
 import '../app/settings_store.dart';
 import '../models/prayer_hour.dart';
 import 'bell_screen.dart';
@@ -65,7 +66,12 @@ class SettingsScreen extends StatelessWidget {
                     ? () => _chooseTime(context, settings, hour)
                     : null,
                 value: settings.bellOn(hour),
-                onChanged: (bool v) => settings.setBellOn(hour, v),
+                onChanged: (bool v) {
+                  settings.setBellOn(hour, v);
+                  // Turning a bell on is the natural moment to ask whether
+                  // it may ring; the system ignores the ask once granted.
+                  if (v) BellScope.maybeOf(context)?.requestPermission();
+                },
               ),
             const SizedBox(height: 40),
             const _SectionHeader('SOUND'),

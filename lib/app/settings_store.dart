@@ -33,6 +33,7 @@ class SettingsStore extends ChangeNotifier {
   static const String _vibrateKey = 'vibrate';
   static const String _textSizeKey = 'text_size';
   static const String _keepAwakeKey = 'keep_awake';
+  static const String _askedForBellsKey = 'asked_for_bells';
   static String _bellKey(PrayerHour hour) => 'bell.${hour.id}';
   static String _timeKey(PrayerHour hour) => 'time.${hour.id}';
 
@@ -129,6 +130,13 @@ class SettingsStore extends ChangeNotifier {
     await _prefs.setBool(_keepAwakeKey, value);
     notifyListeners();
   }
+
+  // First run.
+
+  /// Whether the app has already asked, once, to ring the bells.
+  bool get askedForBells => _prefs.getBool(_askedForBellsKey) ?? false;
+
+  Future<void> markAskedForBells() => _prefs.setBool(_askedForBellsKey, true);
 
   /// Enum lookup by stored name that tolerates a value removed in a later
   /// version, falling back to the default rather than throwing.
