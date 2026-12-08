@@ -27,6 +27,7 @@ const Devotion angelus = Devotion(
   name: 'Angelus',
   epigraph: 'The Angel of the Lord declared unto Mary.',
   closing: _angelusClosing,
+  eastertideForm: reginaCaeli,
   steps: <PrayerStep>[
     PrayerStep(
       label: 'THE ANNUNCIATION',
@@ -52,6 +53,40 @@ const Devotion angelus = Devotion(
       response: 'That we may be made worthy of the promises of Christ.',
     ),
     PrayerStep(label: 'LET US PRAY', body: _angelusCollect),
+  ],
+);
+
+/// The Regina Caeli, prayed in place of the Angelus from Easter Sunday
+/// through Pentecost. Traditional English, with the collect as given in the
+/// older manuals of prayer.
+const Devotion reginaCaeli = Devotion(
+  id: 'regina_caeli',
+  name: 'Regina Caeli',
+  epigraph: 'Queen of Heaven, rejoice, alleluia.',
+  closing: _angelusClosing,
+  steps: <PrayerStep>[
+    PrayerStep(
+      label: 'QUEEN OF HEAVEN',
+      versicle: 'Queen of Heaven, rejoice, alleluia.',
+      response: 'For He whom thou didst merit to bear, alleluia.',
+    ),
+    PrayerStep(
+      label: 'HE IS RISEN',
+      versicle: 'Has risen, as He said, alleluia.',
+      response: 'Pray for us to God, alleluia.',
+    ),
+    PrayerStep(
+      label: 'REJOICE',
+      versicle: 'Rejoice and be glad, O Virgin Mary, alleluia.',
+      response: 'For the Lord has truly risen, alleluia.',
+    ),
+    PrayerStep(
+      label: 'LET US PRAY',
+      body: 'O God, who didst vouchsafe to give joy to the world through the '
+          'resurrection of Thy Son, our Lord Jesus Christ, grant, we beseech '
+          'Thee, that through His Mother, the Virgin Mary, we may obtain the '
+          'joys of everlasting life. Through the same Christ our Lord. Amen.',
+    ),
   ],
 );
 

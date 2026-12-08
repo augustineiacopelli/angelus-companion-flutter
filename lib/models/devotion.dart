@@ -1,7 +1,14 @@
+import 'liturgical_calendar.dart';
+
 /// A guided prayer: the Angelus, the Morning Offering, the Examen, and
 /// whatever later versions add on the same engine. A devotion is an ordered
 /// list of stations rendered one at a time by the prayer screen, followed by
 /// a closing shown on the completion screen.
+///
+/// A devotion may carry an [eastertideForm] that replaces it from Easter
+/// Sunday through Pentecost, as the Regina Caeli replaces the Angelus. Ask
+/// for [on] a given day rather than reading the devotion directly wherever
+/// the season matters.
 ///
 /// Devotions are const data, not widgets. Timing, audio, and the hour a
 /// devotion belongs to attach to this structure rather than to screen layout.
@@ -12,6 +19,7 @@ class Devotion {
     required this.epigraph,
     required this.steps,
     required this.closing,
+    this.eastertideForm,
   });
 
   /// Stable identifier, safe to persist and to use as a notification payload.
@@ -26,6 +34,18 @@ class Devotion {
   final List<PrayerStep> steps;
 
   final Closing closing;
+
+  /// The devotion prayed in this one's place during Eastertide, if any.
+  final Devotion? eastertideForm;
+
+  /// The form of this devotion to pray on [day].
+  Devotion on(DateTime day) {
+    final Devotion? seasonal = eastertideForm;
+    if (seasonal != null && LiturgicalCalendar.isEastertide(day)) {
+      return seasonal;
+    }
+    return this;
+  }
 }
 
 /// A single station of a devotion. A station shows a small tracked-out
