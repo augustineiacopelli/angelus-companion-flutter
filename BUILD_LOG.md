@@ -1,5 +1,52 @@
 # Angelus Companion — Build Log
 
+## 2026-12-08
+Back after a long gap, and this session was a drafted expansion rather than
+a single objective: Claude built a first pass of the v1 "hours of prayer"
+scope from the 7 December scope doc, on branch claude/project-thread-a8s08f,
+for review and refinement before anything merges.
+PrayerStep became a general Devotion model (lib/models/devotion.dart): an
+id, a name, a home-screen epigraph, its stations, a Closing for the
+completion screen, and an optional eastertideForm. PrayerStep gained a
+rubric field for instructions that are read rather than prayed, rendered in
+muted italic above the prayer text. The texts live in
+lib/models/devotions.dart: the Angelus as before, the Regina Caeli, the
+Morning Offering (Apostleship of Prayer form, framed by "O God, come to my
+assistance" and the Glory Be), and the Examen (five Ignatian points as
+rubrics, with "Come, Holy Spirit", the Act of Contrition, and the Our Father
+between them). PrayerHour (lib/models/prayer_hour.dart) names the five
+hours, their default times, and which can be moved.
+lib/models/liturgical_calendar.dart computes Easter by the anonymous
+Gregorian algorithm and derives Ash Wednesday, Palm Sunday, Pentecost, the
+First Sunday of Advent and the Baptism of the Lord. The Regina Caeli
+replaces the Angelus from Easter Sunday through Pentecost; home shows the
+season with a small vestment-colored dot. Unit tests pin 2024-2028 Easter
+dates and the 2027 season edges (Easter 2027 is 28 March).
+Settings persist through SettingsStore (shared_preferences), loaded before
+runApp and provided by an InheritedNotifier, which closes the "settings
+are local state" gap noted in CLAUDE.md. Text size now reaches the prayer
+screen. Home shows the next hour of prayer instead of the next Angelus,
+with a quiet line under BEGIN to pray any devotion directly. It also now
+scrolls instead of overflowing on short screens, which the widget test
+caught at 800x600.
+Bells: BellScheduler schedules one daily repeating notification per hour
+whose bell is on (flutter_local_notifications 23 + timezone +
+flutter_timezone) and reschedules on every settings change. Android needs
+one channel per bell voice and vibrate setting, because a channel's sound
+is immutable once created; the WAVs are copied into res/raw. fln 23
+required compileSdk 37 and AGP 9.1.1, which required Gradle 9.3.1, so all
+three moved. Verified on the angelus_pixel emulator from a debug APK: the
+permission prompt appears on first launch, home and the Examen render,
+turning the Examen bell on survives a force-stop, and dumpsys alarm shows
+alarms at 12:00, 18:00, 21:00 and 06:00. Not yet verified: a bell actually
+firing and sounding, and tapping it opening the right prayer.
+Found on the device: without SCHEDULE_EXACT_ALARM granted (Android 14+
+denies it by default) the alarms are inexact with a one-hour window, so
+noon could ring at 12:50. Needs a decision before Week 4 is called done.
+Tomorrow, first task: run `flutter run --no-dds --host-vmservice-port=8181`
+on a physical phone, set the Examen two minutes ahead, and confirm the bell
+fires, sounds, and opens the Examen.
+
 
 ## 2026-08-20
 Added audio plumbing for the bell picker's audition control, the feature

@@ -17,7 +17,7 @@ flutter test                         # run all tests
 flutter test test/widget_test.dart   # run a single test file
 ```
 
-There is one test file (`test/widget_test.dart`). When writing widget tests against this app's screens, use `tester.pump(duration)` rather than `tester.pumpAndSettle()` — several screens have repeating/looping animations (e.g. the home screen's breathing halo), and `pumpAndSettle` hangs forever waiting for them to finish.
+Tests live in `test/widget_test.dart` (home screen and `SettingsStore`, using `SharedPreferences.setMockInitialValues`) and `test/liturgical_calendar_test.dart`. When writing widget tests against this app's screens, use `tester.pump(duration)` rather than `tester.pumpAndSettle()` — several screens have repeating/looping animations (e.g. the home screen's breathing halo), and `pumpAndSettle` hangs forever waiting for them to finish.
 
 ### DDS / hot reload (Windows-specific)
 
@@ -52,15 +52,22 @@ If you touch `AnimatedSwitcher` timing: `switchInCurve`/`switchOutCurve` are bot
 
 ### Prayer flow and navigation
 
-- `lib/models/prayer_step.dart` — the Angelus text as a `const List<PrayerStep>`, one station per entry (`versicle`/`response` pair or plain `body`). Timing/audio for Week 2+ attaches to this structure rather than to screen layout.
+- `lib/models/devotion.dart` — `Devotion` (id, name, epigraph, `List<PrayerStep>`, `Closing`, optional `eastertideForm`) and `PrayerStep` (`label`, optional `rubric`, `versicle`/`response` pair, `body`). Use `devotion.on(day)` wherever the season matters; it returns the Regina Caeli for the Angelus from Easter Sunday through Pentecost.
+- `lib/models/devotions.dart` — the texts: `angelus`, `reginaCaeli`, `morningOffering`, `examen`. Traditional English (thee/thou) throughout.
+- `lib/models/prayer_hour.dart` — `PrayerHour`, the five hours of the day (three fixed Angelus hours, plus a movable Morning Offering and Examen), each with its devotion, default time, and season-neutral notification text. It imports devotions with a `texts.` prefix because the enum values share names with the devotion constants.
+- `lib/models/liturgical_calendar.dart` — Easter computus and season boundaries; unit-tested in `test/liturgical_calendar_test.dart`.
 - `lib/screens/prayer_screen.dart` — tap or horizontal swipe advances/retreats through stations; on the last station it replaces itself with the completion screen.
 - `lib/screens/completion_screen.dart` is reached via `Navigator.pushReplacement`, not `push`. This is deliberate: the prayer route is disposed at the transition, so the system back button, the edge-swipe gesture, and the completion screen's own RETURN button all land on home instead of back on the finished prayer. If you add a new terminal screen in a flow, replicate `pushReplacement` rather than `push` unless you specifically want the previous screen still reachable by going back.
 - Corollary bug to know about: don't resolve `Navigator.of(context)` lazily inside a callback that fires after a `pushReplacement` — the pushing route's `State` is unmounted by then. Resolve the `NavigatorState` once up front and close over that instead (see `_PrayerScreenState._finish`).
 - `lib/models/settings_options.dart` — `BellVoice` and `PrayerTextSize` are enhanced enums carrying their own display copy (and, for text size, a scale multiplier) as fields, rather than switching on the enum elsewhere.
 
-### State: currently local only
+### State and persistence
 
-Settings (bell voice, text size, toggles) live as local `State` in `SettingsScreen` and are not yet persisted or threaded through to other screens — e.g. the chosen text size does not yet affect the prayer screen. This is an intentional gap, not a bug: an app-level settings holder is planned once persistence lands, and building it before that would mean building it twice. Don't wire cross-screen settings propagation without also adding persistence, unless asked.
+`lib/app/settings_store.dart` (`SettingsStore`) wraps `shared_preferences`, is loaded in `main()` before `runApp`, and is provided by `SettingsScope` (an `InheritedNotifier`); read it with `SettingsScope.of(context)`. Setters write through and notify. Pickers still follow the `ChoicePage` report-upward pattern, with `onSelected` pointed at a store setter.
+
+### Bells (notifications)
+
+`lib/app/bell_scheduler.dart` (`BellScheduler`) listens to the store and reschedules every bell on any change: one daily repeating `zonedSchedule` per hour whose bell is on, payload = `PrayerHour.id`. Android channels are per bell voice and vibrate setting (`bell_solesmes_vibrate`, ...) because channel sound is immutable; the sounds are copies of `assets/audio/*.wav` in `android/app/src/main/res/raw`, so replacing a recording means replacing both. Exact timing depends on the user granting `SCHEDULE_EXACT_ALARM`; otherwise alarms are inexact. `flutter_local_notifications` 23 requires compileSdk 37, AGP 9.1.1 and Gradle 9.3.1. Widget tests build `AngelusApp` without a scheduler, so no platform channel is touched.
 
 ### Accessibility
 
