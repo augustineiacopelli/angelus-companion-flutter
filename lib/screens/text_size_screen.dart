@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../models/prayer_step.dart';
+import '../models/devotion.dart';
+import '../models/devotions.dart';
 import '../models/settings_options.dart';
 import '../theme/app_theme.dart';
 import '../widgets/choice_page.dart';
@@ -42,7 +43,7 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    final PrayerStep step = angelus.first;
+    final PrayerStep step = angelus.steps.first;
     final double versicleSize = (text.bodyMedium?.fontSize ?? 17) * size.scale;
     final double responseSize = (text.bodySmall?.fontSize ?? 16) * size.scale;
 

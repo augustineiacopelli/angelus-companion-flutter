@@ -2,12 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../app/fade_route.dart';
 import '../app/motion.dart';
-import '../models/prayer_step.dart';
+import '../models/devotion.dart';
+import '../models/settings_options.dart';
 import '../theme/app_theme.dart';
 import 'completion_screen.dart';
 
+/// Walks through one [Devotion], a station at a time. Tap or swipe left to
+/// advance, swipe right to go back. On the last station the prayer replaces
+/// itself with the completion, so nothing behind it can be returned to.
 class PrayerScreen extends StatefulWidget {
-  const PrayerScreen({super.key});
+  const PrayerScreen({
+    super.key,
+    required this.devotion,
+    this.textSize = PrayerTextSize.medium,
+  });
+
+  final Devotion devotion;
+  final PrayerTextSize textSize;
 
   @override
   State<PrayerScreen> createState() => _PrayerScreenState();
@@ -17,9 +28,11 @@ class _PrayerScreenState extends State<PrayerScreen> {
   int _index = 0;
   bool _finishing = false;
 
+  List<PrayerStep> get _steps => widget.devotion.steps;
+
   void _advance() {
     if (_finishing) return;
-    if (_index < angelus.length - 1) {
+    if (_index < _steps.length - 1) {
       setState(() => _index++);
     } else {
       _finish();
@@ -46,6 +59,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
     navigator.pushReplacement<void, void>(
       fadeRoute<void>(
         CompletionScreen(
+          closing: widget.devotion.closing,
           onReturn: () => navigator.pop(),
         ),
       ),
@@ -74,6 +88,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
               _TopBar(
                 onClose: () => Navigator.of(context).pop(),
                 index: _index,
+                count: _steps.length,
               ),
               Expanded(
                 child: AnimatedSwitcher(
@@ -82,7 +97,8 @@ class _PrayerScreenState extends State<PrayerScreen> {
                   switchOutCurve: Motion.depart,
                   child: _StepView(
                     key: ValueKey<int>(_index),
-                    step: angelus[_index],
+                    step: _steps[_index],
+                    scale: widget.textSize.scale,
                   ),
                 ),
               ),
@@ -113,10 +129,15 @@ class _PrayerScreenState extends State<PrayerScreen> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.onClose, required this.index});
+  const _TopBar({
+    required this.onClose,
+    required this.index,
+    required this.count,
+  });
 
   final VoidCallback onClose;
   final int index;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
@@ -134,7 +155,7 @@ class _TopBar extends StatelessWidget {
           Expanded(
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: List<Widget>.generate(angelus.length, (int i) {
+              children: List<Widget>.generate(count, (int i) {
                 // One beat, and deliberately faster than the passage. With a
                 // sequenced switch nothing happens to the text for the first
                 // half of the change, so the tick is the only immediate
@@ -160,13 +181,27 @@ class _TopBar extends StatelessWidget {
 }
 
 class _StepView extends StatelessWidget {
-  const _StepView({super.key, required this.step});
+  const _StepView({super.key, required this.step, required this.scale});
 
   final PrayerStep step;
+
+  /// The reader's text size multiplier, applied to everything but the label.
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle prayer = text.bodyMedium!.copyWith(
+      color: AngelusColors.ivory,
+      fontSize: text.bodyMedium!.fontSize! * scale,
+    );
+    final TextStyle answer = text.bodySmall!.copyWith(
+      color: AngelusColors.gold,
+      fontSize: text.bodySmall!.fontSize! * scale,
+    );
+    final TextStyle rubric = text.bodySmall!.copyWith(
+      fontSize: text.bodySmall!.fontSize! * scale,
+    );
 
     return Center(
       child: SingleChildScrollView(
@@ -176,25 +211,19 @@ class _StepView extends StatelessWidget {
           children: <Widget>[
             Text(step.label, style: text.labelSmall),
             const SizedBox(height: 48),
-            if (step.versicle != null) ...<Widget>[
-              Text(
-                step.versicle!,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(color: AngelusColors.ivory),
-              ),
+            if (step.rubric != null) ...<Widget>[
+              Text(step.rubric!, textAlign: TextAlign.center, style: rubric),
               const SizedBox(height: 28),
-              Text(
-                step.response!,
-                textAlign: TextAlign.center,
-                style: text.bodySmall?.copyWith(color: AngelusColors.gold),
-              ),
             ],
+            if (step.versicle != null) ...<Widget>[
+              Text(step.versicle!, textAlign: TextAlign.center, style: prayer),
+              const SizedBox(height: 28),
+              Text(step.response!, textAlign: TextAlign.center, style: answer),
+            ],
+            if (step.versicle != null && step.body != null)
+              const SizedBox(height: 28),
             if (step.body != null)
-              Text(
-                step.body!,
-                textAlign: TextAlign.center,
-                style: text.bodyMedium?.copyWith(color: AngelusColors.ivory),
-              ),
+              Text(step.body!, textAlign: TextAlign.center, style: prayer),
           ],
         ),
       ),

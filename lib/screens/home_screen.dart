@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/fade_route.dart';
+import '../models/devotions.dart';
 import '../theme/app_theme.dart';
 import 'prayer_screen.dart';
 import 'settings_screen.dart';
@@ -120,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen>
               const Spacer(flex: 3),
               _BeginButton(
                 onPressed: () => Navigator.of(context).push(
-                  fadeRoute(const PrayerScreen()),
+                  fadeRoute(const PrayerScreen(devotion: angelus)),
                 ),
               ),
               const Spacer(flex: 1),

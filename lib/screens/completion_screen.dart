@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/motion.dart';
+import '../models/devotion.dart';
 import '../theme/app_theme.dart';
 
 /// The end of the Angelus. Pushed with `pushReplacement`, so the prayer route
@@ -14,7 +15,14 @@ import '../theme/app_theme.dart';
 /// fade, held inside the controller rather than scheduled on a timer so that
 /// `timeDilation` stretches the whole sequence together.
 class CompletionScreen extends StatefulWidget {
-  const CompletionScreen({super.key, required this.onReturn});
+  const CompletionScreen({
+    super.key,
+    required this.closing,
+    required this.onReturn,
+  });
+
+  /// The devotion's closing words, revealed in the second movement.
+  final Closing closing;
 
   final VoidCallback onReturn;
 
@@ -78,15 +86,14 @@ class _CompletionScreenState extends State<CompletionScreen>
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        'May the divine assistance remain always with us.',
+                        widget.closing.blessing,
                         textAlign: TextAlign.center,
                         style: text.bodyMedium
                             ?.copyWith(color: AngelusColors.ivory),
                       ),
                       const SizedBox(height: 28),
                       Text(
-                        'And may the souls of the faithful departed, through '
-                        'the mercy of God, rest in peace. Amen.',
+                        widget.closing.response,
                         textAlign: TextAlign.center,
                         style: text.bodySmall
                             ?.copyWith(color: AngelusColors.gold),
